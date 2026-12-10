@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "native-calendar-agenda",
+  "name": "Native Calendar Agenda",
+  "version": "0.1.0",
+  "minAndroidSdk": 26,
+  "minAppVersion": "2026.12.10",
+  "entryClass": "agenda.CalendarAgendaPlugin",
+  "description": "Native read-only Home Assistant calendar agenda.",
+  "author": "MrStrobe",
+  "license": "Apache-2.0",
+  "capabilities": [
+    "ha",
+    "host.read",
+    "dashboard.card"
+  ],
+  "settings": [
+    {
+      "key": "first",
+      "type": "entity",
+      "title": "Kalender 1",
+      "domains": [
+        "calendar"
+      ],
+      "default": ""
+    },
+    {
+      "key": "second",
+      "type": "entity",
+      "title": "Kalender 2",
+      "domains": [
+        "calendar"
+      ],
+      "default": ""
+    },
+    {
+      "key": "firstColor",
+      "type": "color",
+      "title": "Farbe Kalender 1",
+      "default": "#4caf50"
+    },
+    {
+      "key": "secondColor",
+      "type": "color",
+      "title": "Farbe Kalender 2",
+      "default": "#ab47bc"
+    }
+  ],
+  "commands": [],
+  "dashboard": {
+    "cards": [
+      {
+        "key": "agenda",
+        "name": "Kalender Agenda",
+        "description": "Die nächsten Termine",
+        "icon": "mdi:calendar",
+        "group": "information",
+        "template": "cards/agenda.json",
+        "popup": {
+          "template": "cards/details.json",
+          "name": "Kalender"
+        },
+        "size": {
+          "columns": 12,
+          "rows": "auto"
+        },
+        "settings": []
+      }
+    ]
+  }
+}
