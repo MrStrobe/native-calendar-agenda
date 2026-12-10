@@ -1,0 +1,543 @@
+{
+  "type": "column",
+  "shell": false,
+  "let": {
+    "pvraw": "=state(config.pv)",
+    "pvok": "=config.pv != null && config.pv != '' && pvraw != null && pvraw != 'unknown' && pvraw != 'unavailable' && num(pvraw) != null",
+    "pvw": "=pvok ? num(pvraw) * (attr(config.pv, 'unit_of_measurement') == 'kW' ? 1000 : 1) : 0",
+    "pv2raw": "=state(config.pv2)",
+    "pv2ok": "=config.pv2 != null && config.pv2 != '' && pv2raw != null && pv2raw != 'unknown' && pv2raw != 'unavailable' && num(pv2raw) != null",
+    "pv2w": "=pv2ok ? num(pv2raw) * (attr(config.pv2, 'unit_of_measurement') == 'kW' ? 1000 : 1) : 0",
+    "importraw": "=state(config.import)",
+    "importok": "=config.import != null && config.import != '' && importraw != null && importraw != 'unknown' && importraw != 'unavailable' && num(importraw) != null",
+    "importw": "=importok ? num(importraw) * (attr(config.import, 'unit_of_measurement') == 'kW' ? 1000 : 1) : 0",
+    "exportraw": "=state(config.export)",
+    "exportok": "=config.export != null && config.export != '' && exportraw != null && exportraw != 'unknown' && exportraw != 'unavailable' && num(exportraw) != null",
+    "exportw": "=exportok ? num(exportraw) * (attr(config.export, 'unit_of_measurement') == 'kW' ? 1000 : 1) : 0",
+    "batteryraw": "=state(config.battery)",
+    "batteryok": "=config.battery != null && config.battery != '' && batteryraw != null && batteryraw != 'unknown' && batteryraw != 'unavailable' && num(batteryraw) != null",
+    "batteryw": "=batteryok ? num(batteryraw) * (attr(config.battery, 'unit_of_measurement') == 'kW' ? 1000 : 1) : 0",
+    "socraw": "=state(config.soc)",
+    "socok": "=config.soc != null && config.soc != '' && socraw != null && socraw != 'unknown' && socraw != 'unavailable' && num(socraw) != null",
+    "socw": "=socok ? num(socraw) * (attr(config.soc, 'unit_of_measurement') == 'kW' ? 1000 : 1) : 0",
+    "evraw": "=state(config.ev)",
+    "evok": "=config.ev != null && config.ev != '' && evraw != null && evraw != 'unknown' && evraw != 'unavailable' && num(evraw) != null",
+    "evw": "=evok ? num(evraw) * (attr(config.ev, 'unit_of_measurement') == 'kW' ? 1000 : 1) : 0",
+    "heatraw": "=state(config.heat)",
+    "heatok": "=config.heat != null && config.heat != '' && heatraw != null && heatraw != 'unknown' && heatraw != 'unavailable' && num(heatraw) != null",
+    "heatw": "=heatok ? num(heatraw) * (attr(config.heat, 'unit_of_measurement') == 'kW' ? 1000 : 1) : 0",
+    "solar": "=max(0,pvw)+max(0,pv2w)",
+    "grid": "=max(0,importw)-max(0,exportw)",
+    "bat": "=batteryw * (config.invert_battery ? -1 : 1)",
+    "home": "=solar+grid+bat",
+    "balance_ok": "=pvok && importok && exportok && (config.pv2 == null || config.pv2 == '' || pv2ok) && (config.battery == null || config.battery == '' || batteryok)",
+    "ev_on": "=evok && evw > (config.threshold ?? 10)",
+    "heat_on": "=heatok && heatw > (config.threshold ?? 10)",
+    "bat_on": "=config.battery != null && config.battery != '' && (!config.hide_battery || !batteryok || abs(bat)>0.01)",
+    "evx": "=heat_on ? (evw >= heatw ? 100 : 240) : 170",
+    "heatx": "=ev_on ? (evw >= heatw ? 240 : 100) : 170"
+  },
+  "gap": 0,
+  "children": [
+    {
+      "type": "vector",
+      "view_box": [
+        340,
+        183
+      ],
+      "height": 183,
+      "channels": {
+        "solar": {
+          "from": 0,
+          "to": 1,
+          "period": 2000,
+          "while": "=(true) && (pvok && (config.pv2 == null || config.pv2 == '' || pv2ok)) && abs(solar) > 0.01"
+        },
+        "grid": {
+          "from": 0,
+          "to": 1,
+          "period": 2000,
+          "while": "=(true) && (importok && exportok) && abs(grid) > 0.01"
+        },
+        "battery": {
+          "from": 0,
+          "to": 1,
+          "period": 2000,
+          "while": "=(bat_on) && (batteryok) && abs(bat) > 0.01"
+        }
+      },
+      "ops": [
+        {
+          "type": "line",
+          "x1": 170,
+          "y1": 77,
+          "x2": 170,
+          "y2": 109,
+          "stroke": "#eab308",
+          "width": 2,
+          "opacity": "=(pvok && (config.pv2 == null || config.pv2 == '' || pv2ok)) && abs(solar) > 0.01 ? 0.85 : 0.5",
+          "visible": "=true"
+        },
+        {
+          "type": "circle",
+          "cx": "=170+(170-170)*(solar >= 0 ? ((anim.solar * (1 + floor(7 * clamp(abs(solar)/(config.max_power ?? 11000),0,1)))) % 1) : 1-((anim.solar * (1 + floor(7 * clamp(abs(solar)/(config.max_power ?? 11000),0,1)))) % 1))",
+          "cy": "=77+(109-77)*(solar >= 0 ? ((anim.solar * (1 + floor(7 * clamp(abs(solar)/(config.max_power ?? 11000),0,1)))) % 1) : 1-((anim.solar * (1 + floor(7 * clamp(abs(solar)/(config.max_power ?? 11000),0,1)))) % 1))",
+          "r": 3.5,
+          "fill": "#eab308",
+          "visible": "=(true) && (pvok && (config.pv2 == null || config.pv2 == '' || pv2ok)) && abs(solar) > 0.01"
+        },
+        {
+          "type": "line",
+          "x1": 80,
+          "y1": 145,
+          "x2": 132,
+          "y2": 145,
+          "stroke": "#60a5fa",
+          "width": 2,
+          "opacity": "=(importok && exportok) && abs(grid) > 0.01 ? 0.85 : 0.5",
+          "visible": "=true"
+        },
+        {
+          "type": "circle",
+          "cx": "=80+(132-80)*(grid >= 0 ? ((anim.grid * (1 + floor(7 * clamp(abs(grid)/(config.max_power ?? 11000),0,1)))) % 1) : 1-((anim.grid * (1 + floor(7 * clamp(abs(grid)/(config.max_power ?? 11000),0,1)))) % 1))",
+          "cy": "=145+(145-145)*(grid >= 0 ? ((anim.grid * (1 + floor(7 * clamp(abs(grid)/(config.max_power ?? 11000),0,1)))) % 1) : 1-((anim.grid * (1 + floor(7 * clamp(abs(grid)/(config.max_power ?? 11000),0,1)))) % 1))",
+          "r": 3.5,
+          "fill": "#60a5fa",
+          "visible": "=(true) && (importok && exportok) && abs(grid) > 0.01"
+        },
+        {
+          "type": "line",
+          "x1": 260,
+          "y1": 145,
+          "x2": 208,
+          "y2": 145,
+          "stroke": "#4ade80",
+          "width": 2,
+          "opacity": "=(batteryok) && abs(bat) > 0.01 ? 0.85 : 0.5",
+          "visible": "=bat_on"
+        },
+        {
+          "type": "circle",
+          "cx": "=260+(208-260)*(bat >= 0 ? ((anim.battery * (1 + floor(7 * clamp(abs(bat)/(config.max_power ?? 11000),0,1)))) % 1) : 1-((anim.battery * (1 + floor(7 * clamp(abs(bat)/(config.max_power ?? 11000),0,1)))) % 1))",
+          "cy": "=145+(145-145)*(bat >= 0 ? ((anim.battery * (1 + floor(7 * clamp(abs(bat)/(config.max_power ?? 11000),0,1)))) % 1) : 1-((anim.battery * (1 + floor(7 * clamp(abs(bat)/(config.max_power ?? 11000),0,1)))) % 1))",
+          "r": 3.5,
+          "fill": "#4ade80",
+          "visible": "=(bat_on) && (batteryok) && abs(bat) > 0.01"
+        },
+        {
+          "type": "circle",
+          "cx": 170,
+          "cy": 40,
+          "r": 37,
+          "fill": "rgba(0,0,0,0.5)",
+          "stroke": "#eab308",
+          "width": 1.7,
+          "visible": "=true"
+        },
+        {
+          "type": "icon",
+          "cx": 170,
+          "cy": 26,
+          "size": 22,
+          "icon": "mdi:solar-power",
+          "fill": "#eab308",
+          "visible": "=true"
+        },
+        {
+          "type": "text",
+          "x": 170,
+          "y": 41,
+          "align": "center",
+          "baseline": "middle",
+          "size": 10,
+          "fill": "skin.text",
+          "text": "Solar",
+          "visible": "=true"
+        },
+        {
+          "type": "text",
+          "x": 170,
+          "y": 55,
+          "align": "center",
+          "baseline": "middle",
+          "size": 12,
+          "weight": "bold",
+          "fill": "skin.text",
+          "text": "=pvok && (config.pv2 == null || config.pv2 == '' || pv2ok) ? (abs(solar) >= 1000 ? fixed(abs(solar)/1000,1)+' kW' : round(abs(solar))+' W') : '—'",
+          "visible": "=true"
+        },
+        {
+          "type": "text",
+          "x": 170,
+          "y": 68,
+          "align": "center",
+          "baseline": "middle",
+          "size": 8,
+          "fill": "#eab308",
+          "text": "=pv2ok ? 'Anker '+(abs(pv2w) >= 1000 ? fixed(abs(pv2w)/1000,1)+' kW' : round(abs(pv2w))+' W') : ''",
+          "visible": "=true"
+        },
+        {
+          "type": "hit",
+          "cx": 170,
+          "cy": 40,
+          "r": 37,
+          "visible": "=(true) && config.pv != null && config.pv != ''",
+          "tap": {
+            "action": "more-info",
+            "entity": "=config.pv"
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 42,
+          "cy": 145,
+          "r": 38,
+          "fill": "rgba(0,0,0,0.5)",
+          "stroke": "#60a5fa",
+          "width": 1.7,
+          "visible": "=true"
+        },
+        {
+          "type": "icon",
+          "cx": 42,
+          "cy": 131,
+          "size": 22,
+          "icon": "mdi:transmission-tower",
+          "fill": "#60a5fa",
+          "visible": "=true"
+        },
+        {
+          "type": "text",
+          "x": 42,
+          "y": 146,
+          "align": "center",
+          "baseline": "middle",
+          "size": 10,
+          "fill": "skin.text",
+          "text": "Netz",
+          "visible": "=true"
+        },
+        {
+          "type": "text",
+          "x": 42,
+          "y": 160,
+          "align": "center",
+          "baseline": "middle",
+          "size": 12,
+          "weight": "bold",
+          "fill": "skin.text",
+          "text": "=importok && exportok ? (grid > 0 ? '↓ ' : grid < 0 ? '↑ ' : '') + (abs(grid) >= 1000 ? fixed(abs(grid)/1000,1)+' kW' : round(abs(grid))+' W') : '—'",
+          "visible": "=true"
+        },
+        {
+          "type": "hit",
+          "cx": 42,
+          "cy": 145,
+          "r": 38,
+          "visible": "=(true) && config.import != null && config.import != ''",
+          "tap": {
+            "action": "more-info",
+            "entity": "=config.import"
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 170,
+          "cy": 145,
+          "r": 38,
+          "fill": "rgba(0,0,0,0.5)",
+          "stroke": "#aaaaaa",
+          "width": 1.7,
+          "visible": "=true"
+        },
+        {
+          "type": "icon",
+          "cx": 170,
+          "cy": 131,
+          "size": 22,
+          "icon": "mdi:home",
+          "fill": "#aaaaaa",
+          "visible": "=true"
+        },
+        {
+          "type": "text",
+          "x": 170,
+          "y": 146,
+          "align": "center",
+          "baseline": "middle",
+          "size": 10,
+          "fill": "skin.text",
+          "text": "Zuhause",
+          "visible": "=true"
+        },
+        {
+          "type": "text",
+          "x": 170,
+          "y": 160,
+          "align": "center",
+          "baseline": "middle",
+          "size": 12,
+          "weight": "bold",
+          "fill": "skin.text",
+          "text": "=balance_ok && home >= 0 ? (abs(home) >= 1000 ? fixed(abs(home)/1000,1)+' kW' : round(abs(home))+' W') : '—'",
+          "visible": "=true"
+        },
+        {
+          "type": "circle",
+          "cx": 298,
+          "cy": 145,
+          "r": 38,
+          "fill": "rgba(0,0,0,0.5)",
+          "stroke": "#4ade80",
+          "width": 1.7,
+          "visible": "=bat_on"
+        },
+        {
+          "type": "icon",
+          "cx": 298,
+          "cy": 131,
+          "size": 22,
+          "icon": "mdi:battery",
+          "fill": "#4ade80",
+          "visible": "=bat_on"
+        },
+        {
+          "type": "text",
+          "x": 298,
+          "y": 146,
+          "align": "center",
+          "baseline": "middle",
+          "size": 10,
+          "fill": "skin.text",
+          "text": "Batterie",
+          "visible": "=bat_on"
+        },
+        {
+          "type": "text",
+          "x": 298,
+          "y": 160,
+          "align": "center",
+          "baseline": "middle",
+          "size": 12,
+          "weight": "bold",
+          "fill": "skin.text",
+          "text": "=batteryok ? (bat > 0 ? '↑ ' : bat < 0 ? '↓ ' : '') + (abs(bat) >= 1000 ? fixed(abs(bat)/1000,1)+' kW' : round(abs(bat))+' W') : '—'",
+          "visible": "=bat_on"
+        },
+        {
+          "type": "text",
+          "x": 298,
+          "y": 173,
+          "align": "center",
+          "baseline": "middle",
+          "size": 8,
+          "fill": "#4ade80",
+          "text": "=socok ? round(num(socraw))+' %' : '—'",
+          "visible": "=bat_on"
+        },
+        {
+          "type": "hit",
+          "cx": 298,
+          "cy": 145,
+          "r": 38,
+          "visible": "=(bat_on) && config.battery != null && config.battery != ''",
+          "tap": {
+            "action": "more-info",
+            "entity": "=config.battery"
+          }
+        }
+      ]
+    },
+    {
+      "type": "vector",
+      "view_box": [
+        340,
+        84
+      ],
+      "height": 84,
+      "visible": "=ev_on || heat_on",
+      "channels": {
+        "ev": {
+          "from": 0,
+          "to": 1,
+          "period": 2000,
+          "while": "=ev_on"
+        },
+        "heat": {
+          "from": 0,
+          "to": 1,
+          "period": 2000,
+          "while": "=heat_on"
+        }
+      },
+      "ops": [
+        {
+          "type": "line",
+          "x1": 170,
+          "y1": 0,
+          "x2": 0,
+          "y2": 0,
+          "visible": false
+        },
+        {
+          "type": "line",
+          "x1": 170,
+          "y1": 0,
+          "x2": "=evx",
+          "y2": 24,
+          "stroke": "#fb923c",
+          "width": 2,
+          "visible": "=ev_on"
+        },
+        {
+          "type": "circle",
+          "cx": "=170+(evx-170)*((anim.ev * (1+floor(7*clamp(evw/(config.max_power ?? 11000),0,1)))) % 1)",
+          "cy": "=24*((anim.ev * (1+floor(7*clamp(evw/(config.max_power ?? 11000),0,1)))) % 1)",
+          "r": 3.5,
+          "fill": "#fb923c",
+          "visible": "=ev_on"
+        },
+        {
+          "type": "circle",
+          "cx": "=evx",
+          "cy": 53,
+          "r": 29,
+          "stroke": "#fb923c",
+          "width": 1.6,
+          "fill": "rgba(0,0,0,0.5)",
+          "visible": "=ev_on"
+        },
+        {
+          "type": "icon",
+          "cx": "=evx",
+          "cy": 41,
+          "size": 18,
+          "icon": "mdi:ev-station",
+          "fill": "#fb923c",
+          "visible": "=ev_on"
+        },
+        {
+          "type": "text",
+          "x": "=evx",
+          "y": 56,
+          "align": "center",
+          "baseline": "middle",
+          "size": 10,
+          "fill": "skin.text",
+          "text": "Wallbox",
+          "visible": "=ev_on"
+        },
+        {
+          "type": "text",
+          "x": "=evx",
+          "y": 69,
+          "align": "center",
+          "baseline": "middle",
+          "size": 11,
+          "weight": "bold",
+          "fill": "skin.text",
+          "text": "=(abs(evw) >= 1000 ? fixed(abs(evw)/1000,1)+' kW' : round(abs(evw))+' W')",
+          "visible": "=ev_on"
+        },
+        {
+          "type": "hit",
+          "cx": "=evx",
+          "cy": 53,
+          "r": 29,
+          "visible": "=ev_on",
+          "tap": {
+            "action": "more-info",
+            "entity": "=config.ev"
+          }
+        },
+        {
+          "type": "line",
+          "x1": 170,
+          "y1": 0,
+          "x2": 0,
+          "y2": 0,
+          "visible": false
+        },
+        {
+          "type": "line",
+          "x1": 170,
+          "y1": 0,
+          "x2": "=heatx",
+          "y2": 24,
+          "stroke": "#c084fc",
+          "width": 2,
+          "visible": "=heat_on"
+        },
+        {
+          "type": "circle",
+          "cx": "=170+(heatx-170)*((anim.heat * (1+floor(7*clamp(heatw/(config.max_power ?? 11000),0,1)))) % 1)",
+          "cy": "=24*((anim.heat * (1+floor(7*clamp(heatw/(config.max_power ?? 11000),0,1)))) % 1)",
+          "r": 3.5,
+          "fill": "#c084fc",
+          "visible": "=heat_on"
+        },
+        {
+          "type": "circle",
+          "cx": "=heatx",
+          "cy": 53,
+          "r": 29,
+          "stroke": "#c084fc",
+          "width": 1.6,
+          "fill": "rgba(0,0,0,0.5)",
+          "visible": "=heat_on"
+        },
+        {
+          "type": "icon",
+          "cx": "=heatx",
+          "cy": 41,
+          "size": 18,
+          "icon": "mdi:heat-pump-outline",
+          "fill": "#c084fc",
+          "visible": "=heat_on"
+        },
+        {
+          "type": "text",
+          "x": "=heatx",
+          "y": 56,
+          "align": "center",
+          "baseline": "middle",
+          "size": 10,
+          "fill": "skin.text",
+          "text": "Wärmepumpe",
+          "visible": "=heat_on"
+        },
+        {
+          "type": "text",
+          "x": "=heatx",
+          "y": 69,
+          "align": "center",
+          "baseline": "middle",
+          "size": 11,
+          "weight": "bold",
+          "fill": "skin.text",
+          "text": "=(abs(heatw) >= 1000 ? fixed(abs(heatw)/1000,1)+' kW' : round(abs(heatw))+' W')",
+          "visible": "=heat_on"
+        },
+        {
+          "type": "hit",
+          "cx": "=heatx",
+          "cy": 53,
+          "r": 29,
+          "visible": "=heat_on",
+          "tap": {
+            "action": "more-info",
+            "entity": "=config.heat"
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "Sensorwerte fehlen oder Leistungsbilanz negativ",
+      "size": 11,
+      "color": "skin.muted",
+      "visible": "=!balance_ok || home < 0"
+    }
+  ]
+}
