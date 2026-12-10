@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "native-power-flow",
+  "name": "Native Power Flow",
+  "version": "0.1.0",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.12.10",
+  "description": "Native animated energy flow card for Home Assistant.",
+  "author": "MrStrobe",
+  "license": "Apache-2.0",
+  "capabilities": [
+    "dashboard.card"
+  ],
+  "settings": [],
+  "dashboard": {
+    "cards": [
+      {
+        "key": "power-flow",
+        "name": "Native Power Flow",
+        "description": "Live energy flows",
+        "icon": "mdi:transmission-tower",
+        "group": "information",
+        "template": "cards/power-flow.json",
+        "size": {
+          "columns": 12,
+          "rows": "auto"
+        },
+        "settings": [
+          {
+            "key": "pv",
+            "name": "SMA Photovoltaik",
+            "type": "entity",
+            "domains": [
+              "sensor"
+            ]
+          },
+          {
+            "key": "pv2",
+            "name": "Anker Solarstrom",
+            "type": "entity",
+            "domains": [
+              "sensor"
+            ]
+          },
+          {
+            "key": "import",
+            "name": "Netzbezug",
+            "type": "entity",
+            "domains": [
+              "sensor"
+            ]
+          },
+          {
+            "key": "export",
+            "name": "Netzeinspeisung",
+            "type": "entity",
+            "domains": [
+              "sensor"
+            ]
+          },
+          {
+            "key": "battery",
+            "name": "Batterie Nettoleistung",
+            "type": "entity",
+            "domains": [
+              "sensor"
+            ]
+          },
+          {
+            "key": "soc",
+            "name": "Batterieladestand",
+            "type": "entity",
+            "domains": [
+              "sensor"
+            ]
+          },
+          {
+            "key": "ev",
+            "name": "Wallbox",
+            "type": "entity",
+            "domains": [
+              "sensor"
+            ]
+          },
+          {
+            "key": "heat",
+            "name": "Wärmepumpe",
+            "type": "entity",
+            "domains": [
+              "sensor"
+            ]
+          },
+          {
+            "key": "invert_battery",
+            "name": "Batteriefluss invertieren",
+            "type": "switch",
+            "default": false
+          },
+          {
+            "key": "hide_battery",
+            "name": "Batterie bei 0 W ausblenden",
+            "type": "switch",
+            "default": false
+          },
+          {
+            "key": "threshold",
+            "name": "Mindestleistung Zusatzverbraucher (W)",
+            "type": "number",
+            "min": 0,
+            "max": 500,
+            "step": 5,
+            "default": 10
+          },
+          {
+            "key": "max_power",
+            "name": "Maximale Animationsleistung (W)",
+            "type": "number",
+            "min": 1000,
+            "max": 25000,
+            "step": 500,
+            "default": 11000
+          }
+        ]
+      }
+    ]
+  }
+}
