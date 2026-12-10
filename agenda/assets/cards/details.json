@@ -1,0 +1,119 @@
+{
+  "type": "column",
+  "gap": 8,
+  "children": [
+    {
+      "type": "text",
+      "text": "=data.agenda.status ?? 'Kalender wird geladen …'",
+      "color": "skin.muted",
+      "size": 12,
+      "visible": "=(data.agenda.status ?? '') != '' || data.agenda == null"
+    },
+    {
+      "type": "repeat",
+      "items": "=slice(data.agenda.events ?? [], 0, 50)",
+      "gap": 8,
+      "template": {
+        "type": "row",
+        "align": "start",
+        "gap": 8,
+        "children": [
+          {
+            "type": "box",
+            "width": 4,
+            "height": 38,
+            "radius": 2,
+            "fill": "=item.color"
+          },
+          {
+            "type": "column",
+            "flex": 1,
+            "gap": 3,
+            "align": "start",
+            "children": [
+              {
+                "type": "text",
+                "text": "=item.title",
+                "weight": "medium",
+                "max_lines": 2
+              },
+              {
+                "type": "text",
+                "text": "=item.when",
+                "size": 12,
+                "color": "skin.muted"
+              },
+              {
+                "type": "text",
+                "text": "=item.place",
+                "size": 12,
+                "color": "skin.muted",
+                "visible": "=item.place != ''"
+              },
+              {
+                "type": "progress",
+                "height": 3,
+                "color": "=item.color",
+                "visible": "=now.ms >= item.start && now.ms < item.end && !item.allDay",
+                "value": "=clamp((now.ms-item.start)/(item.end-item.start),0,1)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "repeat",
+      "items": "=slice(data.agenda.events ?? [], 50, 60)",
+      "gap": 8,
+      "template": {
+        "type": "row",
+        "align": "start",
+        "gap": 8,
+        "children": [
+          {
+            "type": "box",
+            "width": 4,
+            "height": 38,
+            "radius": 2,
+            "fill": "=item.color"
+          },
+          {
+            "type": "column",
+            "flex": 1,
+            "gap": 3,
+            "align": "start",
+            "children": [
+              {
+                "type": "text",
+                "text": "=item.title",
+                "weight": "medium",
+                "max_lines": 2
+              },
+              {
+                "type": "text",
+                "text": "=item.when",
+                "size": 12,
+                "color": "skin.muted"
+              },
+              {
+                "type": "text",
+                "text": "=item.place",
+                "size": 12,
+                "color": "skin.muted",
+                "visible": "=item.place != ''"
+              },
+              {
+                "type": "progress",
+                "height": 3,
+                "color": "=item.color",
+                "visible": "=now.ms >= item.start && now.ms < item.end && !item.allDay",
+                "value": "=clamp((now.ms-item.start)/(item.end-item.start),0,1)"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
